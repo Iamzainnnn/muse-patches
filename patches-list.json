@@ -1,5 +1,5 @@
 {
-  "version": "1.2.2",
+  "version": "1.2.3",
   "patches": [
     {
       "name": "Debug settings long-press",
@@ -23,6 +23,38 @@
                 "ARMEABI_V7A": 1061801514,
                 "X86_64": 1061801514,
                 "X86": 1061801514
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debug settings long-press (Muse 18)",
+      "description": "Open Internal Settings by long-pressing the top-left menu button. (Muse 18)",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Muse",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -66,6 +98,38 @@
       "options": []
     },
     {
+      "name": "Enable MC Debug (Muse 18)",
+      "description": "Enable internal settings. (Muse 18)",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Muse",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Import/export Mobile Config overrides",
       "description": "Copy the app's mc_overrides.json file in and out.",
       "default": true,
@@ -98,6 +162,38 @@
       "options": []
     },
     {
+      "name": "Import/export Mobile Config overrides (Muse 18)",
+      "description": "Copy the app's mc_overrides.json file in and out. (Muse 18)",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Muse",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Local trust",
       "description": "Relax local caller checks. Reduces caller protection.",
       "default": true,
@@ -119,6 +215,38 @@
                 "ARMEABI_V7A": 1061801514,
                 "X86_64": 1061801514,
                 "X86": 1061801514
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local trust (Muse 18)",
+      "description": "Relax local caller checks. Reduces caller protection. (Muse 18)",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Muse",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
               },
               "isExperimental": false,
               "minSdk": 29,
