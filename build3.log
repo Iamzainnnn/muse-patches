@@ -1,0 +1,100 @@
+INFO: Morphe data root: /home/hatch/workspace/muse-morphe-18/.tools/morphe-data (JAR-adjacent)
+INFO: Index: 0
+Name: Enable MC Debug
+Description: Enable internal settings.
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		13.0.0.4.159
+	Version codes:
+		13.0.0.4.159: ARM64_V8A=1061801514, ARMEABI_V7A=1061801514, X86_64=1061801514, X86=1061801514
+
+Index: 1
+Name: Enable MC Debug (Muse 18)
+Description: Enable internal settings. (Muse 18)
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		18.0.0.14.161
+	Version codes:
+		18.0.0.14.161: ARM64_V8A=1062301956, ARMEABI_V7A=1062301956, X86_64=1062301956, X86=1062301956
+
+Index: 2
+Name: Side-by-side clone
+Description: Change package and app name; fix standalone install.
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		13.0.0.4.159
+	Version codes:
+		13.0.0.4.159: ARM64_V8A=1061801514, ARMEABI_V7A=1061801514, X86_64=1061801514, X86=1061801514
+
+Index: 3
+Name: Debug settings long-press
+Description: Open Internal Settings by long-pressing the top-left menu button.
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		13.0.0.4.159
+	Version codes:
+		13.0.0.4.159: ARM64_V8A=1061801514, ARMEABI_V7A=1061801514, X86_64=1061801514, X86=1061801514
+
+Index: 4
+Name: Debug settings long-press (Muse 18)
+Description: Open Internal Settings by long-pressing the top-left menu button. (Muse 18)
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		18.0.0.14.161
+	Version codes:
+		18.0.0.14.161: ARM64_V8A=1062301956, ARMEABI_V7A=1062301956, X86_64=1062301956, X86=1062301956
+
+Index: 5
+Name: Import/export Mobile Config overrides
+Description: Copy the app's mc_overrides.json file in and out.
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		13.0.0.4.159
+	Version codes:
+		13.0.0.4.159: ARM64_V8A=1061801514, ARMEABI_V7A=1061801514, X86_64=1061801514, X86=1061801514
+
+Index: 6
+Name: Import/export Mobile Config overrides (Muse 18)
+Description: Copy the app's mc_overrides.json file in and out. (Muse 18)
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		18.0.0.14.161
+	Version codes:
+		18.0.0.14.161: ARM64_V8A=1062301956, ARMEABI_V7A=1062301956, X86_64=1062301956, X86=1062301956
+
+Index: 7
+Name: Local trust
+Description: Relax local caller checks. Reduces caller protection.
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		13.0.0.4.159
+	Version codes:
+		13.0.0.4.159: ARM64_V8A=1061801514, ARMEABI_V7A=1061801514, X86_64=1061801514, X86=1061801514
+
+Index: 8
+Name: Local trust (Muse 18)
+Description: Relax local caller checks. Reduces caller protection. (Muse 18)
+Enabled: true
+Compatible packages:
+	Package name: com.facebook.aura
+	Compatible versions:
+		18.0.0.14.161
+	Version codes:
+		18.0.0.14.161: ARM64_V8A=1062301956, ARMEABI_V7A=1062301956, X86_64=1062301956, X86=1062301956
+d0dbe57639a7cd14e050db826029a177aa65d5bbbfbb322910f9498ecbe8c28a  build/libs/muse-patches-1.2.3.mpp
