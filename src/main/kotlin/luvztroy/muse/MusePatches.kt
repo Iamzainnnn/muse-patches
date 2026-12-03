@@ -5,18 +5,54 @@ import app.morphe.patcher.patch.*
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableEncodedValue.Companion.toMutable
+import app.morphe.patcher.resource.ResourceType
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction30t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
+import org.w3c.dom.Element
 import java.security.MessageDigest
 
 private const val ORIGINAL = "com.facebook.aura"
+private const val DEFAULT_PACKAGE = "com.facebook.aura.mcdebug"
+private const val DEFAULT_APP_NAME = "Muse"
+private val packageNameOption = stringOption(
+    key = "packageName", default = DEFAULT_PACKAGE, title = "Package name",
+    description = "Unique app ID, different from com.facebook.aura.",
+    required = true,
+    validator = { value -> value != null && value != ORIGINAL && value.length <= 160 &&
+        Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+").matches(value) }
+)
+private val appNameOption = stringOption(
+    key = "appName", default = DEFAULT_APP_NAME, title = "App name",
+    description = "Name shown in the launcher and share menu.",
+    required = true,
+    validator = { value -> value != null && value.isNotBlank() && value.length <= 80 &&
+        value == value.trim() && value.none { it.code < 32 || it.code == 127 } }
+)
+private val clonePackage get() = packageNameOption.value!!
+private val cloneAppName get() = appNameOption.value!!
+private const val ANDROID = "http://schemas.android.com/apk/res/android"
+private val identityKeys by lazy {
+    asset("identity-map.tsv").bufferedReader().useLines { lines ->
+        lines.filter { it.isNotBlank() }.map { it.substringBefore('\t') }.toSet()
+    }
+}
+private fun identity(value: String?): String? =
+    if (value in identityKeys) clonePackage + value!!.removePrefix(ORIGINAL) else null
 private object Assets
 private fun asset(path: String) = Assets::class.java.classLoader!!.getResourceAsStream("muse/$path")
     ?: throw PatchException("Missing bundle resource: $path")
@@ -39,8 +75,9 @@ private fun ref(instruction: Any): String? =
     ((instruction as? ReferenceInstruction)?.reference)?.toString()
 
 
-// 1.2.4 is a fresh Muse 18-only bundle: the 13-era patches (including
-// Side-by-side clone) are gone, so validateMuse accepts only 18.
+// 1.2.4 was a fresh Muse 18-only bundle: the 13-era patches (including
+// Side-by-side clone) were gone, so validateMuse accepts only 18.
+// 1.2.5 restores the clone for 18 (see cloneResources18/museClone18 below).
 private val validateMuse = bytecodePatch {
     execute {
         if (packageMetadata.versionCode != "1062301956") {
@@ -85,6 +122,134 @@ private fun BytecodePatchContext.replaceBodies(group: String) {
     }
 }
 
+// 1.2.5 restores the Side-by-side clone for Muse 18 (was 13-only in
+// 1.2.3, dropped in the 1.2.4 18-only rebuild). cloneResources + museClone
+// are the 1.2.2 implementation verbatim, with the version pin moved to 18
+// and only the steps that provably differ on 18 adapted:
+// - identity-map.tsv gains 2 rows 18 adds: the 6th provider authority
+//   com.facebook.aura.avatars and the 3rd custom permission
+//   com.facebook.aura.permission.PARTNER_ACCESS (both must be renamed or
+//   the clone collides with stock on install).
+// - the string-field hard check is fields != 5 on 18 (13: 3): 4 fields
+//   hold exact "com.facebook.aura" (HatchAppManagerRepositoryKt,
+//   AuraSystemAccountKt, HatchUtilKt, NativeLoginCheckpointContinuationKt)
+//   + 1 holds the PARTNER_ACCESS permission (PartnerAccess.PERMISSION).
+// - the FV2/FV3/FV4 exclusion is the 18 trust classes (EJ8, ENl, ENm,
+//   EO0, EO1, Gm5, I4t + surgery targets GmY, Gmv); none of them holds
+//   an identity string on 18, so the exclusion is a no-op safeguard.
+// - the share-label string id 0x7f120006 is confirmed on 18 (value
+//   "Ask Muse"); resource names are stripped in the 18 APK so the id is
+//   the ground truth, not a name.
+// Dependency order (as in 1.2.2): validate -> clone -> MC Debug -> trust.
+private fun Element.replaceIdentityAttributes() {
+    for (i in 0 until attributes.length) {
+        val attr = attributes.item(i)
+        identity(attr.nodeValue)?.let { attr.nodeValue = it }
+    }
+}
+private val cloneResources18 = resourcePatch {
+    dependsOn(validateMuse)
+    execute {
+        requireInput18(packageMetadata)
+        document("AndroidManifest.xml").use { doc ->
+            val manifest = doc.documentElement
+            if (manifest.getAttribute("package") != ORIGINAL) throw PatchException("Input is already renamed")
+            val nodes = doc.getElementsByTagName("*")
+            for (i in 0 until nodes.length) (nodes.item(i) as Element).replaceIdentityAttributes()
+            manifest.setAttribute("package", clonePackage)
+
+            manifest.removeAttributeNS(ANDROID, "requiredSplitTypes")
+            manifest.removeAttributeNS(ANDROID, "splitTypes")
+            manifest.setAttributeNS(ANDROID, "android:isSplitRequired", "false")
+            val app = doc.getElementsByTagName("application").item(0) as Element
+            app.setAttributeNS(ANDROID, "android:label", cloneAppName)
+            app.removeAttributeNS(ANDROID, "requiredSplitTypes")
+            app.removeAttributeNS(ANDROID, "splitTypes")
+            app.setAttributeNS(ANDROID, "android:isSplitRequired", "false")
+            val metadata = doc.getElementsByTagName("meta-data")
+            for (i in metadata.length - 1 downTo 0) {
+                val node = metadata.item(i) as Element
+                val name = node.getAttributeNS(ANDROID, "name")
+                if (name.startsWith("com.android.stamp.") || name.startsWith("com.android.vending.splits") || name == "com.android.vending.derived.apk.id") {
+                    node.parentNode.removeChild(node)
+                }
+            }
+        }
+        var accountTypes = 0
+        decode("res/xml").filter { it.endsWith(".xml") }.forEach { path ->
+            document(path).use { doc ->
+                val nodes = doc.getElementsByTagName("*")
+                for (i in 0 until nodes.length) {
+                    val e = nodes.item(i) as Element
+                    if (e.getAttributeNS(ANDROID, "accountType") == "$ORIGINAL.accesslibrary") accountTypes++
+                    e.replaceIdentityAttributes()
+                }
+            }
+        }
+        if (accountTypes != 1) throw PatchException("Expected one account-authenticator, got $accountTypes")
+        var labels = 0
+        decode("res/values*/strings.xml").forEach { path ->
+            document(path).use { doc ->
+                val strings = doc.getElementsByTagName("string")
+                for (i in 0 until strings.length) {
+                    val e = strings.item(i) as Element
+                    if (resourceIds.getOrNull(ResourceType.STRING, e.getAttribute("name")) == 0x7f120006L) {
+                        e.textContent = cloneAppName
+                        labels++
+                    }
+                }
+            }
+        }
+        if (labels == 0) throw PatchException("Share-target label resource 0x7f120006 not found")
+        listOf("stamp-cert-sha256", "META-INF/code_transparency_signed.jwt",
+            "assets/dexopt/baseline.prof", "assets/dexopt/baseline.profm").forEach { delete(it) }
+        println("Updated account type and $labels labels.")
+    }
+}
+
+val museClone18 = bytecodePatch(
+    name = "Side-by-side clone",
+    description = "Change package and app name; fix standalone install.",
+    default = true
+) {
+    compatibleWith(museCompatibility18)
+    packageNameOption()
+    appNameOption()
+    dependsOn(cloneResources18)
+    execute {
+        var strings = 0
+        var fields = 0
+        classDefForEach { cls ->
+            if (cls.type !in setOf("LX/EJ8;", "LX/ENl;", "LX/ENm;", "LX/EO0;", "LX/EO1;", "LX/Gm5;", "LX/I4t;", "LX/GmY;", "LX/Gmv;")) {
+                cls.fields.forEach { field ->
+                    val value = (field.initialValue as? StringEncodedValue)?.value
+                    identity(value)?.let { replacement ->
+                        mutableClassDefBy(cls.type).fields.single { it.name == field.name && it.type == field.type }
+                            .setInitialValue(ImmutableStringEncodedValue(replacement).toMutable())
+                        fields++
+                    }
+                }
+                cls.methods.forEach { m ->
+                    m.implementation?.instructions?.forEachIndexed { index, instruction ->
+                        val value = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+                        identity(value)?.let { replacement ->
+                            val reg = (instruction as OneRegisterInstruction).registerA
+                            val newRef = ImmutableStringReference(replacement)
+                            val newInstruction = if (instruction.opcode == Opcode.CONST_STRING_JUMBO)
+                                BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, reg, newRef)
+                            else BuilderInstruction21c(Opcode.CONST_STRING, reg, newRef)
+                            method(cls.type, m.id()).implementation!!.replaceInstruction(index, newInstruction)
+                            strings++
+                        }
+                    }
+                }
+            }
+        }
+        if (fields != 5 || strings == 0) throw PatchException("Unexpected identity occurrences: $strings strings, $fields fields")
+        println("Changed $strings identity strings and $fields fields.")
+    }
+}
+
 // Enable MC Debug. HatchUtil.isInternalSettingsEnabled is byte-identical
 // on 18 (guard hash 6c95edca…52fd21, 2 regs / 10 insns), so the same
 // mcdebug.dex replacement applies.
@@ -94,7 +259,7 @@ val museMcDebug18 = bytecodePatch(
     default = true
 ) {
     compatibleWith(museCompatibility18)
-    dependsOn(validateMuse)
+    dependsOn(museClone18)
     execute { replaceBodies("mcdebug") }
 }
 

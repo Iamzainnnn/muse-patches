@@ -1,5 +1,5 @@
 {
-  "version": "1.2.4",
+  "version": "1.2.5",
   "patches": [
     {
       "name": "Debug settings long-press",
@@ -128,6 +128,57 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Side-by-side clone",
+      "description": "Change package and app name; fix standalone install.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Muse",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Unique app ID, different from com.facebook.aura.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.facebook.aura.mcdebug",
+          "values": null
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Name shown in the launcher and share menu.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Muse",
+          "values": null
+        }
+      ]
     }
   ]
 }
