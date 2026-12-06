@@ -2,6 +2,70 @@
   "version": "1.2.9",
   "patches": [
     {
+      "name": "Debug settings long-press",
+      "description": "Open Internal Settings by long-pressing the top-left menu button.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Muse",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debug settings long-press",
+      "description": "Open Internal Settings by long-pressing the top-left menu button.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.aura",
+          "name": "Muse",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "19.0.0.18.147",
+              "versionCodes": {
+                "ARM64_V8A": 1062401822,
+                "ARMEABI_V7A": 1062401822,
+                "X86_64": 1062401822,
+                "X86": 1062401822
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable MC Debug",
       "description": "Enable internal settings.",
       "default": true,
@@ -71,6 +135,30 @@
                 "ARMEABI_V7A": 1062101702,
                 "X86_64": 1062101702,
                 "X86": 1062101702
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "19.0.0.18.147",
+              "versionCodes": {
+                "ARM64_V8A": 1062401822,
+                "ARMEABI_V7A": 1062401822,
+                "X86_64": 1062401822,
+                "X86": 1062401822
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -155,6 +243,30 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "19.0.0.18.147",
+              "versionCodes": {
+                "ARM64_V8A": 1062401822,
+                "ARMEABI_V7A": 1062401822,
+                "X86_64": 1062401822,
+                "X86": 1062401822
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -235,6 +347,30 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "19.0.0.18.147",
+              "versionCodes": {
+                "ARM64_V8A": 1062401822,
+                "ARMEABI_V7A": 1062401822,
+                "X86_64": 1062401822,
+                "X86": 1062401822
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -311,6 +447,30 @@
                 "ARMEABI_V7A": 1062101702,
                 "X86_64": 1062101702,
                 "X86": 1062101702
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "18.0.0.14.161",
+              "versionCodes": {
+                "ARM64_V8A": 1062301956,
+                "ARMEABI_V7A": 1062301956,
+                "X86_64": 1062301956,
+                "X86": 1062301956
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "19.0.0.18.147",
+              "versionCodes": {
+                "ARM64_V8A": 1062401822,
+                "ARMEABI_V7A": 1062401822,
+                "X86_64": 1062401822,
+                "X86": 1062401822
               },
               "isExperimental": false,
               "minSdk": 29,

@@ -16,7 +16,7 @@ fetch json-20240303.jar https://repo.maven.apache.org/maven2/org/json/json/20240
 if [[ ! -x .tools/kotlin/kotlinc/bin/kotlinc ]]; then unzip -q .tools/kotlin-compiler-2.4.21.zip -d .tools/kotlin; fi
 RUNTIME="$PWD/.tools/morphe-desktop-1.19.0-all.jar"
 javac --release 11 -cp "$RUNTIME" -d build/tools tools/Assemble.java
-for group in mcdebug trust trust14 trust15 trust15_9 trust16 trust18 jsonhooks jsonhooks14 jsonhooks15 jsonhooks15_9 jsonhooks16 jsonhooks18 longpress18; do
+for group in mcdebug trust trust14 trust15 trust15_9 trust16 trust18 jsonhooks jsonhooks14 jsonhooks15 jsonhooks15_9 jsonhooks16 jsonhooks18 jsonhooks19 longpress18 longpress19 trust19; do
   java -cp "$RUNTIME:build/tools" Assemble "src/replacements/$group" "build/resources/muse/$group.dex"
 done
 javac --release 11 -cp "$RUNTIME":.tools/android-4.1.1.4.jar:.tools/json-20240303.jar -d build/jsonbridge/classes tools/jsonbridge/src/com/facebook/aura/settings/internal/mcdebug/AuraMCDebugJsonBridge.java
