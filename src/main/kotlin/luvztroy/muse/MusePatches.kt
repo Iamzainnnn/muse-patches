@@ -73,7 +73,8 @@ private fun requireInput(metadata: PackageMetadata) {
         metadata.versionName == "14.0.0.4.149" && metadata.versionCode == "1061901406" ||
         metadata.versionName == "15.0.0.3.156" && metadata.versionCode == "1062001464" ||
         metadata.versionName == "15.0.0.9.156" && metadata.versionCode == "1062001524" ||
-        metadata.versionName == "16.0.0.2.159" && metadata.versionCode == "1062101702"
+        metadata.versionName == "16.0.0.2.159" && metadata.versionCode == "1062101702" ||
+        metadata.versionName == "18.0.0.14.161" && metadata.versionCode == "1062301956"
     )) {
         throw PatchException("Requires a supported original Muse APK.")
     }
@@ -85,8 +86,13 @@ private val museCompatibility = Compatibility(
         AppTarget(version = "14.0.0.4.149", versionCode = 1061901406, minSdk = 29),
         AppTarget(version = "15.0.0.3.156", versionCode = 1062001464, minSdk = 29),
         AppTarget(version = "15.0.0.9.156", versionCode = 1062001524, minSdk = 29),
-        AppTarget(version = "16.0.0.2.159", versionCode = 1062101702, minSdk = 29)
+        AppTarget(version = "16.0.0.2.159", versionCode = 1062101702, minSdk = 29),
+        AppTarget(version = "18.0.0.14.161", versionCode = 1062301956, minSdk = 29)
     )
+)
+private val longPressCompatibility = Compatibility(
+    packageName = ORIGINAL, name = "Muse", apkFileType = ApkFileType.APK_REQUIRED,
+    targets = listOf(AppTarget(version = "18.0.0.14.161", versionCode = 1062301956, minSdk = 29))
 )
 private fun BytecodePatchContext.method(type: String, id: String): MutableMethod =
     mutableClassDefBy(type).methods.singleOrNull { it.id() == id }
@@ -120,6 +126,7 @@ private val validateMuse = bytecodePatch {
     execute {
         requireInput(packageMetadata)
         val guardFile = when (packageMetadata.versionName) {
+            "18.0.0.14.161" -> "guards-18.0.0.14.161.tsv"
             "16.0.0.2.159" -> "guards-16.0.0.2.159.tsv"
             "15.0.0.9.156" -> "guards-15.0.0.9.156.tsv"
             "15.0.0.3.156" -> "guards-15.tsv"
@@ -224,7 +231,7 @@ val museClone = bytecodePatch(
         var strings = 0
         var fields = 0
         classDefForEach { cls ->
-            if (cls.type !in setOf("LX/FV2;", "LX/FV3;", "LX/FV4;")) {
+            if (cls.type !in setOf("LX/FV2;", "LX/FV3;", "LX/FV4;", "LX/EJ8;", "LX/ENl;", "LX/ENm;", "LX/EO0;", "LX/EO1;", "LX/Gm5;", "LX/I4t;", "LX/GmY;", "LX/Gmv;")) {
                 cls.fields.forEach { field ->
                     val value = (field.initialValue as? StringEncodedValue)?.value
                     identity(value)?.let { replacement ->
@@ -249,7 +256,11 @@ val museClone = bytecodePatch(
                 }
             }
         }
-        val expectedFields = if (packageMetadata.versionName in setOf("15.0.0.3.156", "15.0.0.9.156", "16.0.0.2.159")) 4 else 3
+        val expectedFields = when (packageMetadata.versionName) {
+            "18.0.0.14.161" -> 5
+            "15.0.0.3.156", "15.0.0.9.156", "16.0.0.2.159" -> 4
+            else -> 3
+        }
         if (fields != expectedFields || strings == 0) throw PatchException("Unexpected identity occurrences: $strings strings, $fields fields")
         println("Changed $strings identity strings and $fields fields.")
     }
@@ -316,6 +327,52 @@ val museMcDebug = bytecodePatch(
     execute { replaceBodies("mcdebug") }
 }
 
+val museDebugLongPress = bytecodePatch(
+    name = "Debug settings long-press",
+    description = "Open Internal Settings by long-pressing the top-left menu button.",
+    default = true
+) {
+    compatibleWith(longPressCompatibility)
+    dependsOn(museMcDebug)
+    extendWith("muse/longpress18.dex")
+    execute {
+        val menuButton = method("Lcom/facebook/aura/header/view/HatchHeaderLeadingButtonKt;",
+            "HatchHeaderLeadingButton(Lcom/facebook/aura/header/view/HeaderLeadingButton;Lkotlin/jvm/functions/Function0;LX/3C2;ZLX/2d4;II)V")
+        val menuImpl = menuButton.implementation!!
+        val iconButtonCall = menuImpl.instructions.indices.singleOrNull { index ->
+            ref(menuImpl.instructions[index])?.startsWith(
+                "Lcom/facebook/aura/vds/compose/button/AuraElevatedButtonKt;->AuraElevatedIconButton-Xjqr6CI("
+            ) == true
+        } ?: throw PatchException("Side Panel icon-button call changed; unsupported build")
+        // 18 registers verified by trace (same allocation as 13): v4 = button,
+        // v11 = onClick, v3 = composer scope. Only the scope type changed (LX/2d4).
+        menuButton.addInstructions(iconButtonCall, """
+            invoke-static {v4, v11, v3}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeWrap(Lcom/facebook/aura/header/view/HeaderLeadingButton;Lkotlin/jvm/functions/Function0;LX/2d4;)Lkotlin/jvm/functions/Function0;
+            move-result-object v11
+        """.trimIndent())
+
+        val elevatedSurface = method("Lcom/facebook/aura/vds/compose/button/AuraElevatedButtonKt;",
+            "AuraElevatedIconSurface-7poYlZM(LX/2l9;Ljava/lang/String;Lkotlin/jvm/functions/Function0;LX/3C2;ZFLcom/facebook/aura/vds/compose/icons/AuraIconSize;LX/JTO;LX/3C2;ZLX/2d4;II)V")
+        val surfaceImpl = elevatedSurface.implementation!!
+        val surfaceCall = surfaceImpl.instructions.indices.singleOrNull { index ->
+            ref(surfaceImpl.instructions[index])?.startsWith(
+                "Lcom/facebook/aura/vds/compose/surface/AuraElevatedSurfaceKt;->auraElevatedSurface("
+            ) == true
+        } ?: throw PatchException("Elevated icon surface call changed; unsupported build")
+        // 18 registers verified by trace (same allocation as 13): v12 = Modifier fed
+        // to the surface, v15 = scratch copy of p2 (onClick), v6 = composer scope,
+        // v11 = onClick fed to the surface. v15 is dead at this point on 18.
+        elevatedSurface.addInstructions(surfaceCall, """
+            move-object/from16 v15, p2
+            invoke-static {v12, v15, v6}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeAttachLongPress(LX/3C2;Lkotlin/jvm/functions/Function0;LX/2d4;)LX/3C2;
+            move-result-object v12
+            invoke-static {v11, v15}, Lcom/facebook/aura/settings/internal/mcdebug/SidePanelShortcutCallback;->maybeKeepDefaultTap(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;
+            move-result-object v11
+        """.trimIndent())
+        println("Debug long-press added to the Side Panel menu; tap behavior remains delegated to the original callback.")
+    }
+}
+
 val museJsonFlags = bytecodePatch(
     name = "Import/export Mobile Config overrides",
     description = "Copy the app's mc_overrides.json file in and out.",
@@ -326,11 +383,34 @@ val museJsonFlags = bytecodePatch(
     extendWith("muse/jsonbridge.dex")
     execute {
         val group = when (packageMetadata.versionName) {
+            "18.0.0.14.161" -> "jsonhooks18"
             "16.0.0.2.159" -> "jsonhooks16"
             "15.0.0.9.156" -> "jsonhooks15_9"
             "15.0.0.3.156" -> "jsonhooks15"
             "14.0.0.4.149" -> "jsonhooks14"
             else -> "jsonhooks"
+        }
+        if (packageMetadata.versionName == "18.0.0.14.161") {
+            // Fingerprint the two stock 18 methods being replaced (guards-18 rows).
+            // Same hash algorithm as validateMuse: sha256 of opcode names, one per
+            // line, uppercased with '-' and '/' mapped to '_'.
+            listOf(
+                Triple("Lcom/facebook/aura/settings/internal/mcdebug/AuraMCDebugScreenKt\$OptionsMenu\$1\$1\$1;",
+                    "invoke(Lcom/facebook/aura/vds/compose/contextmenu/AuraContextMenuItem;)V",
+                    Triple(5, 37, "e9aadc80ee945574e75dfdc1ebe0fc41e9dce972b893b11b2999895395fd049a")),
+                Triple("Lcom/facebook/aura/settings/internal/mcdebug/AuraMCDebugScreenKt\$OptionsMenu\$1\$2;",
+                    "invoke(LX/2d4;I)LX/FPc;",
+                    Triple(61, 126, "3371b0f75a21e42e6a2401c5b444a58af50c2f78f94b0ad3aea5fa6d56fd9aed"))
+            ).forEach { (type, id, expected) ->
+                val m = classDefBy(type).methods.singleOrNull { it.id() == id }
+                    ?: throw PatchException("Missing method: $type->$id")
+                val impl = m.implementation ?: throw PatchException("Missing implementation: $id")
+                val ops = impl.instructions.toList()
+                val hash = sha256(ops.joinToString("\n") { it.opcode.name.uppercase().replace('-', '_').replace('/', '_') }.toByteArray())
+                if (impl.registerCount != expected.first || ops.size != expected.second || hash != expected.third) {
+                    throw PatchException("Original-method fingerprint mismatch: $type->$id; do not force this APK")
+                }
+            }
         }
         replaceBodies(group, setOf("Lcom/facebook/aura/main/AuraMainActivity;->onActivityResult(IILandroid/content/Intent;)V"))
         if (packageMetadata.versionName == "16.0.0.2.159") wireMuse16JsonActions()
@@ -349,7 +429,9 @@ private fun buildMuseLocalTrust() = bytecodePatch(
         val is15 = packageMetadata.versionName == "15.0.0.3.156"
         val is159 = packageMetadata.versionName == "15.0.0.9.156"
         val is16 = packageMetadata.versionName == "16.0.0.2.159"
+        val is18 = packageMetadata.versionName == "18.0.0.14.161"
         replaceBodies(when {
+            is18 -> "trust18"
             is16 -> "trust16"
             is159 -> "trust15_9"
             is15 -> "trust15"
@@ -471,6 +553,50 @@ private fun buildMuseLocalTrust() = bytecodePatch(
             val query = wi.instructions.indices.single { ref(wi.instructions[it]) == "Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;" }
             if (query <= ownerBranchIndex) throw PatchException("WhatsApp query moved before provider check")
             wi.replaceInstruction(ownerBranchIndex, BuilderInstruction30t(Opcode.GOTO_32, wi.newLabelForIndex(query)))
+        } else if (is18) {
+            // CPz.ABD -> LX/GmY.ABP. Gate field moved: LX/CQ5;->A02 (static)
+            // is now the instance field LX/Gmb;->A02, read once in ABP via
+            // iget-object and tested by the very next instruction (IF_EQZ).
+            // Verified unique in ABP on 18 (1 occurrence in the method).
+            val cpz = method("LX/GmY;", "ABP(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/util/Set;LX/Gnz;)Ljava/util/ArrayList;")
+            val cpzIns = cpz.implementation!!.instructions
+            val gate = cpzIns.indices.single { ref(cpzIns[it]) == "LX/Gmb;->A02:Ljava/lang/String;" } + 1
+            val branch = cpzIns[gate] as? BuilderInstruction21t ?: throw PatchException("CPz precheck branch changed")
+            if (branch.opcode != Opcode.IF_EQZ) throw PatchException("CPz branch is not IF_EQZ")
+            cpz.implementation!!.replaceInstruction(gate, BuilderInstruction30t(Opcode.GOTO_32, branch.target))
+
+            // CPy.A00 -> LX/Gmv.A00. The single LX/ENl;->A04 call
+            // (invoke-static {v4, v5}, v4 = Context, v5 = package string)
+            // becomes an own-package check, exactly as on 13. The original
+            // move-result after the invoke then captures the equals() result.
+            val cpy = mutableClassDefBy("LX/Gmv;").methods.single { m ->
+                m.implementation?.instructions?.any { ref(it) == "LX/ENl;->A04(Landroid/content/Context;Ljava/lang/String;)Z" } == true
+            }
+            val cpyImpl = cpy.implementation!!
+            val call = cpyImpl.instructions.indices.single { ref(cpyImpl.instructions[it]) == "LX/ENl;->A04(Landroid/content/Context;Ljava/lang/String;)Z" }
+            val invoke = cpyImpl.instructions[call] as FiveRegisterInstruction
+            val contextReg = invoke.registerC
+            val packageReg = invoke.registerD
+
+            cpy.addInstructions(call + 1, """
+                invoke-virtual {v$contextReg}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+                move-result-object v$contextReg
+                invoke-virtual {v$contextReg, v$packageReg}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            """.trimIndent())
+            cpyImpl.removeInstruction(call)
+
+            // WhatsApp bypass. Class moved on 18: .../login/nativeflow/ ->
+            // .../auth/login/nativeflow/. Both anchor refs are still unique
+            // in the method (1x each): PackageItemInfo.packageName
+            // (iget-object) and Context.getContentResolver().
+            val wa = method("Lcom/facebook/aura/auth/login/nativeflow/NativeLoginAccountResolver;",
+                "readWhatsAppAccount(Landroid/content/Context;)Lcom/facebook/aura/auth/login/nativeflow/NativeLoginSsoAccount;")
+            val wi = wa.implementation!!
+            val owner = wi.instructions.indices.single { ref(wi.instructions[it]) == "Landroid/content/pm/PackageItemInfo;->packageName:Ljava/lang/String;" }
+            val query = wi.instructions.indices.single { ref(wi.instructions[it]) == "Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;" }
+            val target = wi.newLabelForIndex(query)
+
+            wi.replaceInstruction(owner, BuilderInstruction30t(Opcode.GOTO_32, target))
         } else if (is16) {
             val serviceMethod = method("LX/DFM;", "A01(Landroid/content/Context;Ljava/lang/String;)Z")
             val serviceImpl = serviceMethod.implementation ?: throw PatchException("Missing Muse 16 service trust method")
